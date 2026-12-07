@@ -60,7 +60,16 @@ def esperar_container(cid):
 
 
 def criar(uid, params):
-    cid = chamar("POST", f"/{uid}/media", params)["id"]
+    # A Meta às vezes falha ao baixar a mídia do link (subcódigo 2207052) mesmo com o link no ar: tenta de novo.
+    for t in range(3):
+        try:
+            cid = chamar("POST", f"/{uid}/media", params)["id"]
+            break
+        except RuntimeError as e:
+            if "2207052" not in str(e) or t == 2:
+                raise
+            print(f"[aviso] a Meta não baixou a mídia, nova tentativa em 30 s ({t + 1}/2)")
+            time.sleep(30)
     esperar_container(cid)
     return cid
 
